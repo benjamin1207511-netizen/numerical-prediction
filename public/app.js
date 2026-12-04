@@ -240,9 +240,34 @@
 
   function fillProducts() {
     if (!els.productSelect) return;
-    els.productSelect.innerHTML = state.products.map((p) =>
-      '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name || p.id) + "</option>"
-    ).join("");
+    const order = ["200hPa", "500hPa", "700hPa", "850hPa", "925hPa", "强对流指数"];
+    const buckets = new Map();
+    const rest = [];
+    state.products.forEach((p) => {
+      const group = p.group || "";
+      if (!group) {
+        rest.push(p);
+        return;
+      }
+      if (!buckets.has(group)) buckets.set(group, []);
+      buckets.get(group).push(p);
+    });
+    const option = (p) =>
+      '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name || p.id) + "</option>";
+    const parts = [];
+    order.forEach((group) => {
+      const items = buckets.get(group);
+      if (!items) return;
+      parts.push('<optgroup label="' + escapeHtml(group) + '">' +
+        items.map(option).join("") + "</optgroup>");
+      buckets.delete(group);
+    });
+    buckets.forEach((items, group) => {
+      parts.push('<optgroup label="' + escapeHtml(group) + '">' +
+        items.map(option).join("") + "</optgroup>");
+    });
+    parts.push(rest.map(option).join(""));
+    els.productSelect.innerHTML = parts.join("");
   }
 
   function fillTimeSelect() {

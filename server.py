@@ -52,6 +52,7 @@ SOURCES = [
 PRODUCTS = [
     {
         "id": "ecmwf-southchina",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "雨+高度+风",
         "title": "ECMWF IFS · 华南综合预报图",
@@ -66,6 +67,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-southchina-ea",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "雨+高度+风（东亚）",
         "title": "ECMWF IFS · 东亚综合预报图",
@@ -94,6 +96,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-theta-se850",
+        "group": "850hPa",
         "source": "openmeteo",
         "name": "850hPa 假相当位温",
         "title": "ECMWF IFS · 华南 850hPa 假相当位温与风场",
@@ -108,6 +111,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-vapor925",
+        "group": "925hPa",
         "source": "openmeteo",
         "name": "925hPa 水汽通量",
         "title": "ECMWF IFS · 华南 925hPa 水汽通量",
@@ -122,6 +126,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-h500",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "500hPa 风场",
         "title": "ECMWF IFS · 华南 500hPa 高度与风场",
@@ -136,6 +141,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-h500-ea",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "500hPa 风场（东亚）",
         "title": "ECMWF IFS · 东亚 500hPa 高度与风场",
@@ -192,6 +198,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-wind925",
+        "group": "925hPa",
         "source": "openmeteo",
         "name": "925hPa 风场",
         "title": "ECMWF IFS · 华南 925hPa 风场",
@@ -220,6 +227,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-cape",
+        "group": "强对流指数",
         "source": "openmeteo",
         "name": "CAPE",
         "title": "ECMWF IFS · 华南 CAPE",
@@ -234,6 +242,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-kindex",
+        "group": "强对流指数",
         "source": "openmeteo",
         "name": "K 指数",
         "title": "ECMWF IFS · 华南 K 指数",
@@ -276,6 +285,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-rh500",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "500hPa 湿度",
         "title": "ECMWF IFS · 华南 500hPa 相对湿度",
@@ -304,6 +314,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-showalter",
+        "group": "强对流指数",
         "source": "openmeteo",
         "name": "Showalter 指数",
         "title": "ECMWF IFS · 华南 Showalter 指数",
@@ -318,6 +329,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-wind200",
+        "group": "200hPa",
         "source": "openmeteo",
         "name": "200hPa 流线与散度",
         "title": "ECMWF IFS · 华南 200hPa 流线与散度",
@@ -332,6 +344,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-shear",
+        "group": "强对流指数",
         "source": "openmeteo",
         "name": "500-925hPa 风切变",
         "title": "ECMWF IFS · 华南 500-925hPa 风切变",
@@ -346,6 +359,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-tdiff",
+        "group": "850hPa",
         "source": "openmeteo",
         "name": "850-500hPa 温差",
         "title": "ECMWF IFS · 华南 850-500hPa 温差",
@@ -360,6 +374,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-vort500",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "500hPa 涡度+风",
         "title": "ECMWF IFS · 华南 500hPa 涡度与风场",
@@ -374,6 +389,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-theta-diff",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "θse 500-850hPa 差",
         "title": "ECMWF IFS · 华南 θse(500-850hPa)",
@@ -388,6 +404,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-theta-se925",
+        "group": "925hPa",
         "source": "openmeteo",
         "name": "925hPa 假相当位温",
         "title": "ECMWF IFS · 华南 925hPa 假相当位温与风场",
@@ -402,6 +419,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-rh700",
+        "group": "700hPa",
         "source": "openmeteo",
         "name": "700hPa 湿度",
         "title": "ECMWF IFS · 华南 700hPa 相对湿度",
@@ -416,6 +434,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-omega500",
+        "group": "500hPa",
         "source": "openmeteo",
         "name": "500hPa 垂直速度",
         "title": "ECMWF IFS · 华南 500hPa 垂直速度与风场",
@@ -430,6 +449,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-wind200-ea",
+        "group": "200hPa",
         "source": "openmeteo",
         "name": "200hPa 流线与散度（东亚）",
         "title": "ECMWF IFS · 东亚 200hPa 流线与散度",
@@ -444,6 +464,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-mflux-div700",
+        "group": "700hPa",
         "source": "openmeteo",
         "name": "700hPa 水汽通量散度",
         "title": "ECMWF IFS · 华南 700hPa 水汽通量散度与风场",
@@ -458,6 +479,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-mflux-div925",
+        "group": "925hPa",
         "source": "openmeteo",
         "name": "925hPa 水汽通量散度",
         "title": "ECMWF IFS · 华南 925hPa 水汽通量散度与风场",
@@ -472,6 +494,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-wind700",
+        "group": "700hPa",
         "source": "openmeteo",
         "name": "700hPa 风场",
         "title": "ECMWF IFS · 华南 700hPa 风场",
@@ -486,6 +509,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-rh850",
+        "group": "850hPa",
         "source": "openmeteo",
         "name": "850hPa 湿度",
         "title": "ECMWF IFS · 华南 850hPa 相对湿度",
@@ -513,7 +537,7 @@ def log(msg: str) -> None:
 def public_product(product: dict) -> dict:
     keys = (
         "id", "source", "name", "title", "kind", "interval",
-        "coverage", "level", "page", "defaultWindow", "forecast",
+        "coverage", "level", "page", "defaultWindow", "forecast", "group",
     )
     return {k: product[k] for k in keys if k in product}
 
