@@ -331,6 +331,15 @@ CAPE_LEVELS = [0, 100, 250, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000]
 K_LEVELS = [-10, 0, 10, 15, 20, 25, 30, 35, 40, 45, 50]
 PWAT_LEVELS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70]
 RH_LEVELS = [0, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 100]
+# 2m 湿度：白(<80) -> 浅蓝(80-90) -> 蓝(90-100)
+RH_BLUE_LEVELS = [0, 80, 90, 100]
+RH_BLUE_COLORS = ["#ffffff", "#a8d8f0", "#4a9fd8"]
+RH_BLUE_OVER = "#1f5fa8"
+# 500/700hPa 湿度：橙(低) -> 白(60) -> 青/蓝绿(高)
+RH_ORANGE_LEVELS = [0, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+RH_ORANGE_COLORS = ["#e6550d", "#fd8d3c", "#fdae6b", "#fdd0a2", "#fff7ec",
+                    "#d9f0f5", "#a6d9d9", "#5ec4c4", "#2a9d9d"]
+RH_ORANGE_OVER = "#127a7a"
 
 # 总云量：0–100% 映射到 0–10 成；色阶参考「Total Cloud Cover」参考图的 4–9 级蓝色渐变。
 CLOUD_LEVELS = [40, 50, 60, 70, 80, 90]
@@ -394,10 +403,9 @@ _OVERVIEW_CBARS = {
                         ticks=list(range(320, 361, 5)),
                         labels=[str(x) for x in range(320, 361, 5)],
                         title="\u03b8se (K)", extend="both"),
-    "rh700": dict(levels=RH_LEVELS, cmap="YlGnBu",
-                  ticks=[0, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-                  labels=["0", "20", "30", "40", "50", "60", "70", "80", "90", "100"],
-                  title="relative humidity (%)", extend="both"),
+    "rh700": dict(levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
+                  ticks=RH_ORANGE_LEVELS, labels=[str(x) for x in RH_ORANGE_LEVELS],
+                  title="relative humidity (%)", extend="both", over=RH_ORANGE_OVER),
     "omega500": dict(levels=OMEGA_LEVELS, colors=OMEGA_COLORS,
                      ticks=OMEGA_LEVELS, labels=["%.1f" % x for x in OMEGA_LEVELS],
                      title="vertical velocity (Pa/s)", extend="both",
@@ -434,14 +442,12 @@ _OVERVIEW_CBARS = {
     "pwat": dict(levels=PWAT_LEVELS, cmap="YlGnBu", ticks=PWAT_LEVELS,
                  labels=[str(x) for x in PWAT_LEVELS],
                  title="PWAT (mm)", extend="max"),
-    "rh2m": dict(levels=RH_LEVELS, cmap="YlGnBu",
-                 ticks=[0, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-                 labels=["0", "20", "30", "40", "50", "60", "70", "80", "90", "100"],
-                 title="relative humidity (%)", extend="both"),
-    "rh500": dict(levels=RH_LEVELS, cmap="YlGnBu",
-                  ticks=[0, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-                  labels=["0", "20", "30", "40", "50", "60", "70", "80", "90", "100"],
-                  title="relative humidity (%)", extend="both"),
+    "rh2m": dict(levels=RH_BLUE_LEVELS, colors=RH_BLUE_COLORS,
+                 ticks=[80, 90, 100], labels=["80", "90", "100"],
+                 title="relative humidity (%)", extend="both", over=RH_BLUE_OVER),
+    "rh500": dict(levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
+                  ticks=RH_ORANGE_LEVELS, labels=[str(x) for x in RH_ORANGE_LEVELS],
+                  title="relative humidity (%)", extend="both", over=RH_ORANGE_OVER),
     "cloud": dict(levels=CLOUD_LEVELS, colors=CLOUD_COLORS, ticks=CLOUD_LEVELS,
                   labels=CLOUD_LABELS, title="total cloud cover (tenths)",
                   extend="max", over=CLOUD_OVER),
@@ -1364,17 +1370,18 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
         rh = grid["interpolate"](
             [safe_values(p["hourly"]["relative_humidity_700hPa"], idx) for p in points])
         cf = ax.contourf(
-            LON, LAT, rh, levels=RH_LEVELS, cmap="YlGnBu",
+            LON, LAT, rh, levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
             extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
         )
+        cf.cmap.set_over(RH_ORANGE_OVER)
         cs = ax.contour(
             LON, LAT, rh, levels=[50, 70, 80, 90, 95],
-            colors="#234b55", linewidths=0.45,
+            colors="#4a4a4a", linewidths=0.45,
             transform=ccrs.PlateCarree(), zorder=6,
         )
-        ax.clabel(cs, inline=True, fontsize=6, fmt="%d", colors="#173942")
+        ax.clabel(cs, inline=True, fontsize=6, fmt="%d", colors="#4a4a4a")
         finish_figure(
-            fig, ax, cf, RH_LEVELS, [str(x) for x in RH_LEVELS],
+            fig, ax, cf, RH_ORANGE_LEVELS, [str(x) for x in RH_ORANGE_LEVELS],
             "relative humidity (%)", spec["title"], valid, run_dt, lead, out_path,
         )
 
@@ -1577,18 +1584,28 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
     elif kind in ("rh2m", "rh500"):
         key = "relative_humidity_2m" if kind == "rh2m" else "relative_humidity_500hPa"
         rh = grid["interpolate"]([safe_values(p["hourly"][key], idx) for p in points])
+        if kind == "rh2m":
+            levels, colors = RH_BLUE_LEVELS, RH_BLUE_COLORS
+            over, line_color = RH_BLUE_OVER, "#1f5fa8"
+            ticks, labels = [80, 90, 100], ["80", "90", "100"]
+        else:
+            levels, colors = RH_ORANGE_LEVELS, RH_ORANGE_COLORS
+            over, line_color = RH_ORANGE_OVER, "#4a4a4a"
+            ticks = RH_ORANGE_LEVELS
+            labels = [str(x) for x in RH_ORANGE_LEVELS]
         cf = ax.contourf(
-            LON, LAT, rh, levels=RH_LEVELS, cmap="YlGnBu",
+            LON, LAT, rh, levels=levels, colors=colors,
             extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
         )
+        cf.cmap.set_over(over)
         cs = ax.contour(
             LON, LAT, rh, levels=[50, 70, 80, 90, 95],
-            colors="#234b55", linewidths=0.45,
+            colors=line_color, linewidths=0.45,
             transform=ccrs.PlateCarree(), zorder=6,
         )
-        ax.clabel(cs, inline=True, fontsize=6, fmt="%d", colors="#173942")
+        ax.clabel(cs, inline=True, fontsize=6, fmt="%d", colors=line_color)
         finish_figure(
-            fig, ax, cf, RH_LEVELS, [str(x) for x in RH_LEVELS],
+            fig, ax, cf, ticks, labels,
             "relative humidity (%)", spec["title"], valid, run_dt, lead, out_path,
         )
 
