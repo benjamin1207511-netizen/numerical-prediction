@@ -180,6 +180,18 @@ PRODUCTS = {
         "kind": "wind200",
         "domain": "ea",
     },
+    "mflux_div700": {
+        "subdir": "mflux-div700",
+        "prefix": "ecmwf_mflux_div700_",
+        "title": "Moisture Flux Divergence & Wind at 700hPa",
+        "kind": "mflux_div700",
+    },
+    "mflux_div925": {
+        "subdir": "mflux-div925",
+        "prefix": "ecmwf_mflux_div925_",
+        "title": "Moisture Flux Divergence & Wind at 925hPa",
+        "kind": "mflux_div925",
+    },
     "shear": {
         "subdir": "shear",
         "prefix": "ecmwf_shear_",
@@ -358,6 +370,10 @@ CLOUD_OVER = "#3684FC"
 
 # 500hPa 垂直速度（Pa/s，负值为上升）：本区域量级多在 -0.3~0，色阶按此设置。
 OMEGA_LEVELS = [-1.5, -1.3, -1.1, -0.9, -0.7, -0.5, -0.3, -0.1]
+# 700hPa 水汽通量散度（10^-5 g/(kg s)）：负值为辐合（增湿），正值为辐散（变干）。
+MFD_LEVELS = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
+MFD_COLORS = ["#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f7",
+              "#fddbc7", "#f4a582", "#d6604d"]
 OMEGA_COLORS = ["#d7191c", "#ffff33", "#4daf4a", "#2171b5", "#6baed6", "#c6dbef", "#f7fbff"]
 
 # 总览图底部共享色标（按产品 kind 取），与单帧图的色标保持一致。
@@ -389,6 +405,12 @@ _OVERVIEW_CBARS = {
                     ticks=[0, 2, 4, 6, 8, 10], labels=[str(x) for x in range(0, 11, 2)],
                     title="divergence (10\u207b\u2075 s\u207b\u00b9)", extend="max",
                     over="#e31a1c"),
+    "mflux_div700": dict(levels=MFD_LEVELS, colors=MFD_COLORS,
+                         ticks=MFD_LEVELS, labels=[str(x) for x in MFD_LEVELS],
+                         title="moisture flux divergence", extend="both"),
+    "mflux_div925": dict(levels=MFD_LEVELS, colors=MFD_COLORS,
+                         ticks=MFD_LEVELS, labels=[str(x) for x in MFD_LEVELS],
+                         title="moisture flux divergence", extend="both"),
     "shear": dict(levels=[5, 10, 15, 20, 25, 30, 40, 50, 60, 75],
                   colors=["#d9f0a3", "#addd8e", "#ffeda0", "#fed976", "#fd8d3c",
                           "#e31a1c", "#c51b8a", "#f768a1", "#fbb4b9"],
@@ -1249,6 +1271,41 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             "divergence (10⁻⁵ s⁻¹)", spec["title"], valid, run_dt, lead, out_path,
         )
 
+    elif kind in ("mflux_div700", "mflux_div925"):
+        level = 700.0 if kind == "mflux_div700" else 925.0
+        tag = "700" if kind == "mflux_div700" else "925"
+        t700 = grid["interpolate"](
+            [safe_values(p["hourly"]["temperature_%shPa" % tag], idx) for p in points])
+        r700 = grid["interpolate"](
+            [safe_values(p["hourly"]["relative_humidity_%shPa" % tag], idx) for p in points])
+        u, v = wind_uv(points, "wind_speed_%shPa" % tag, "wind_direction_%shPa" % tag, idx)
+        u = grid["interpolate"](u) * 0.514444
+        v = grid["interpolate"](v) * 0.514444
+        q = specific_humidity(t700, r700, level)  # g/kg
+        dudx, _, _, dvdy = grid_gradient_terms(q * u, q * v, LON, LAT)
+        from scipy.ndimage import gaussian_filter
+        mfd = gaussian_filter((dudx + dvdy) * 1e5, 1.0)
+        cf = ax.contourf(
+            LON, LAT, mfd, levels=MFD_LEVELS, colors=MFD_COLORS,
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cs = ax.contour(
+            LON, LAT, mfd, levels=MFD_LEVELS[1:-1], colors="#4a4a4a",
+            linewidths=0.4, transform=ccrs.PlateCarree(), zorder=6,
+        )
+        ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
+        ax.barbs(
+            LON[barb_slice], LAT[barb_slice], u[barb_slice], v[barb_slice],
+            transform=ccrs.PlateCarree(), color="#333333",
+            length=5.4, linewidth=0.35,
+            barb_increments={"half": 5, "full": 10, "flag": 50}, zorder=7,
+        )
+        finish_figure(
+            fig, ax, cf, MFD_LEVELS, [str(x) for x in MFD_LEVELS],
+            "moisture flux divergence (10\u207b\u2075 g\u00b7kg\u207b\u00b9\u00b7s\u207b\u00b9)",
+            spec["title"], valid, run_dt, lead, out_path,
+        )
+
     elif kind == "shear":
         u500, v500 = wind_uv(points, "wind_speed_500hPa", "wind_direction_500hPa", idx)
         u925, v925 = wind_uv(points, "wind_speed_925hPa", "wind_direction_925hPa", idx)
@@ -1807,8 +1864,13 @@ def main() -> None:
     required_domains = {PRODUCTS[p].get("domain", DEFAULT_DOMAIN) for p in selected}
     # 新增产品专用变量单独成组，只有请求这些产品时才多拿，避免影响原有产品的取数。
     extra_sc_group = []
+    extra_vars = []
     if any(p in selected for p in ("rh700", "omega500")):
-        extra_sc_group = [["relative_humidity_700hPa", "vertical_velocity_500hPa"]]
+        extra_vars += ["relative_humidity_700hPa", "vertical_velocity_500hPa"]
+    if "mflux_div700" in selected:
+        extra_vars += ["wind_speed_700hPa", "wind_direction_700hPa"]
+    if extra_vars:
+        extra_sc_group = [extra_vars]
     groups_by_domain = {"sc": VAR_GROUPS + extra_sc_group, "ea": EA_VAR_GROUPS}
     data_by_domain: dict[str, dict] = {}
     grid_path: Path | None = None
