@@ -228,6 +228,12 @@ PRODUCTS = {
         "title": "700hPa Relative Humidity",
         "kind": "rh700",
     },
+    "rh850": {
+        "subdir": "rh850",
+        "prefix": "ecmwf_rh850_",
+        "title": "850hPa Relative Humidity",
+        "kind": "rh850",
+    },
     "omega500": {
         "subdir": "omega500",
         "prefix": "ecmwf_omega500_",
@@ -271,6 +277,12 @@ PRODUCTS = {
         "prefix": "ecmwf_wind925_",
         "title": "925hPa Wind",
         "kind": "wind925",
+    },
+    "wind700": {
+        "subdir": "wind700",
+        "prefix": "ecmwf_wind700_",
+        "title": "700hPa Wind",
+        "kind": "wind700",
     },
     "gust24": {
         "subdir": "gust24",
@@ -437,6 +449,9 @@ _OVERVIEW_CBARS = {
     "rh700": dict(levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
                   ticks=RH_ORANGE_LEVELS, labels=[str(x) for x in RH_ORANGE_LEVELS],
                   title="relative humidity (%)", extend="both", over=RH_ORANGE_OVER),
+    "rh850": dict(levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
+                  ticks=RH_ORANGE_LEVELS, labels=[str(x) for x in RH_ORANGE_LEVELS],
+                  title="relative humidity (%)", extend="both", over=RH_ORANGE_OVER),
     "omega500": dict(levels=OMEGA_LEVELS, colors=OMEGA_COLORS,
                      ticks=OMEGA_LEVELS, labels=["%.1f" % x for x in OMEGA_LEVELS],
                      title="vertical velocity (Pa/s)", extend="both",
@@ -459,6 +474,9 @@ _OVERVIEW_CBARS = {
     "wind925": dict(levels=WIND925_LEVELS, cmap="YlGnBu", ticks=WIND925_LEVELS,
                     labels=[str(x) for x in WIND925_LEVELS],
                     title="925hPa wind (m/s)", extend="max"),
+    "wind700": dict(levels=WIND925_LEVELS, cmap="YlGnBu", ticks=WIND925_LEVELS,
+                    labels=[str(x) for x in WIND925_LEVELS],
+                    title="700hPa wind (m/s)", extend="max"),
     "gust24": dict(levels=WIND_SPEED_LEVELS, colors=WIND_SPEED_COLORS,
                    ticks=WIND_SPEED_LEVELS, labels=WIND_SPEED_LABELS,
                    title="24h gust (m/s)", extend="both",
@@ -1432,9 +1450,9 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             spec["title"], valid, run_dt, lead, out_path,
         )
 
-    elif kind == "rh700":
+    elif kind in ("rh700", "rh850"):
         rh = grid["interpolate"](
-            [safe_values(p["hourly"]["relative_humidity_700hPa"], idx) for p in points])
+            [safe_values(p["hourly"]["relative_humidity_%shPa" % ("700" if kind == "rh700" else "850")], idx) for p in points])
         cf = ax.contourf(
             LON, LAT, rh, levels=RH_ORANGE_LEVELS, colors=RH_ORANGE_COLORS,
             extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
@@ -1539,13 +1557,16 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             "MSLP (hPa)", spec["title"], valid, run_dt, lead, out_path,
         )
 
-    elif kind in ("wind10", "wind925"):
+    elif kind in ("wind10", "wind925", "wind700"):
         if kind == "wind10":
             speed_key, dir_key = "wind_speed_10m", "wind_direction_10m"
             levels, labels, unit = WIND_SPEED_LEVELS, WIND_SPEED_LABELS, "10m wind (m/s)"
-        else:
+        elif kind == "wind925":
             speed_key, dir_key = "wind_speed_925hPa", "wind_direction_925hPa"
             levels, labels, unit = WIND925_LEVELS, [str(x) for x in WIND925_LEVELS], "925hPa wind (m/s)"
+        else:
+            speed_key, dir_key = "wind_speed_700hPa", "wind_direction_700hPa"
+            levels, labels, unit = WIND925_LEVELS, [str(x) for x in WIND925_LEVELS], "700hPa wind (m/s)"
         speed_kn = np.asarray([safe_values(p["hourly"][speed_key], idx) for p in points])
         speed_ms = grid["interpolate"](speed_kn * 0.514444)
         u, v = wind_uv(points, speed_key, dir_key, idx)
@@ -1867,7 +1888,7 @@ def main() -> None:
     extra_vars = []
     if any(p in selected for p in ("rh700", "omega500")):
         extra_vars += ["relative_humidity_700hPa", "vertical_velocity_500hPa"]
-    if "mflux_div700" in selected:
+    if any(p in selected for p in ("mflux_div700", "wind700")):
         extra_vars += ["wind_speed_700hPa", "wind_direction_700hPa"]
     if extra_vars:
         extra_sc_group = [extra_vars]
