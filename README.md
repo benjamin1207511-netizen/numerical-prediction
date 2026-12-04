@@ -1,6 +1,6 @@
 # BAMC ECMWF 华南预报
 
-以 ECMWF IFS 预报图为主的轻量网站：24 类产品，每天 **00Z / 12Z** 两个起报场，从 +24h 到 +240h 每 6 小时一帧，共 37 帧。
+以 ECMWF IFS 预报图为主的轻量网站：27 类产品，每天 **00Z / 12Z** 两个起报场，从 +24h 到 +240h 每 6 小时一帧，共 37 帧。
 
 - **数据源：只使用 Open-Meteo**（`api.open-meteo.com` / `single-runs-api.open-meteo.com`，ECMWF IFS 0.25°）；不再连接 ECMWF Open Data
 - 华南区域：**16–28°N、105–121°E**（0.5° 输入、0.25° 绘图）
@@ -33,6 +33,9 @@ python -m pip install numpy scipy matplotlib cartopy
 | `ecmwf-t2m` | 2m 气温 |
 | `ecmwf-theta-se850` | 850hPa 假相当位温 + 风 |
 | `ecmwf-vapor925` | 925hPa 水汽通量 + 风 |
+| `ecmwf-theta-se925` | 925hPa 假相当位温 + 风 |
+| `ecmwf-rh700` | 700hPa 相对湿度 |
+| `ecmwf-omega500` | 500hPa 垂直速度 + 风 |
 | `ecmwf-h500` | 华南 · 500hPa 风场 |
 | `ecmwf-h500-ea` | 东亚 · 500hPa 风场 |
 | `ecmwf-rain24` | 24h 降水 |
@@ -195,7 +198,7 @@ ecmwf-south-china/
 ├─ run_auto_update_once.bat      # 计划任务调用的单次更新
 ├─ README.md
 ├─ public/               # 前端（index.html / style.css / app.js / robots.txt）
-└─ ecmwf/                # 24 类产品，每类 37 张 PNG + manifest.json
+└─ ecmwf/                # 27 类产品，每类 37 张 PNG + manifest.json
    ├─ combined/  combined-ea/  h500/  h500-ea/ …
    └─ cloud/
 ```

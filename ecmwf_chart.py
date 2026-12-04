@@ -195,6 +195,24 @@ PRODUCTS = {
         "title": "θse Difference (500-850hPa)",
         "kind": "theta_diff",
     },
+    "theta_se925": {
+        "subdir": "theta-se925",
+        "prefix": "ecmwf_theta_se925_",
+        "title": "\u03b8se & Wind at 925hPa",
+        "kind": "theta_se925",
+    },
+    "rh700": {
+        "subdir": "rh700",
+        "prefix": "ecmwf_rh700_",
+        "title": "700hPa Relative Humidity",
+        "kind": "rh700",
+    },
+    "omega500": {
+        "subdir": "omega500",
+        "prefix": "ecmwf_omega500_",
+        "title": "Vertical Velocity & Wind at 500hPa",
+        "kind": "omega500",
+    },
     "h500": {
         "subdir": "h500",
         "prefix": "ecmwf_h500_",
@@ -320,6 +338,10 @@ CLOUD_LABELS = ["4", "5", "6", "7", "8", "9"]
 CLOUD_COLORS = ["#EAFCFC", "#BAF6FC", "#96EAFC", "#78D2FC", "#54AEFC"]
 CLOUD_OVER = "#3684FC"
 
+# 500hPa 垂直速度（Pa/s，负值为上升）：本区域量级多在 -0.3~0，色阶按此设置。
+OMEGA_LEVELS = [-1.5, -1.3, -1.1, -0.9, -0.7, -0.5, -0.3, -0.1]
+OMEGA_COLORS = ["#d7191c", "#ffff33", "#4daf4a", "#2171b5", "#6baed6", "#c6dbef", "#f7fbff"]
+
 # 总览图底部共享色标（按产品 kind 取），与单帧图的色标保持一致。
 _OVERVIEW_CBARS = {
     "combined": dict(levels=RAIN_6H_LEVELS, colors=RAIN_6H_COLORS, ticks=RAIN_6H_LEVELS,
@@ -368,6 +390,18 @@ _OVERVIEW_CBARS = {
                        ticks=[-24, -16, -8, 0, 8, 16, 24],
                        labels=[str(x) for x in [-24, -16, -8, 0, 8, 16, 24]],
                        title="\u03b8se(500) - \u03b8se(850) (K)", extend="both"),
+    "theta_se925": dict(levels=list(range(320, 361, 2)), cmap="RdYlBu_r",
+                        ticks=list(range(320, 361, 5)),
+                        labels=[str(x) for x in range(320, 361, 5)],
+                        title="\u03b8se (K)", extend="both"),
+    "rh700": dict(levels=RH_LEVELS, cmap="YlGnBu",
+                  ticks=[0, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+                  labels=["0", "20", "30", "40", "50", "60", "70", "80", "90", "100"],
+                  title="relative humidity (%)", extend="both"),
+    "omega500": dict(levels=OMEGA_LEVELS, colors=OMEGA_COLORS,
+                     ticks=OMEGA_LEVELS, labels=["%.1f" % x for x in OMEGA_LEVELS],
+                     title="vertical velocity (Pa/s)", extend="both",
+                     over="#ffffff", under="#a50026"),
     "h500": dict(levels=HEIGHT_FILL_LEVELS, colors=HEIGHT_FILL_COLORS,
                  ticks=[5800, 5840, 5880, 5920, 5960],
                  labels=["580", "584", "588", "592", "596"],
@@ -1297,6 +1331,81 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             "θse(500) - θse(850) (K)", spec["title"], valid, run_dt, lead, out_path,
         )
 
+    elif kind == "theta_se925":
+        t925 = grid["interpolate"]([safe_values(p["hourly"]["temperature_925hPa"], idx) for p in points])
+        r925 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_925hPa"], idx) for p in points])
+        theta = theta_e_rh(t925, r925, 925.0)
+        levels = list(range(320, 361, 2))
+        cf = ax.contourf(
+            LON, LAT, theta, levels=levels, cmap=matplotlib.colormaps["RdYlBu_r"],
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cs = ax.contour(
+            LON, LAT, theta, levels=list(range(320, 361, 4)), colors="#5a5a5a",
+            linewidths=0.4, transform=ccrs.PlateCarree(), zorder=5,
+        )
+        ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
+        u, v = wind_uv(points, "wind_speed_925hPa", "wind_direction_925hPa", idx)
+        u = grid["interpolate"](u)
+        v = grid["interpolate"](v)
+        ax.barbs(
+            LON[barb_slice], LAT[barb_slice], u[barb_slice], v[barb_slice],
+            transform=ccrs.PlateCarree(), color="#2b4bd8",
+            length=5.8, linewidth=0.38,
+            barb_increments={"half": 5, "full": 10, "flag": 50}, zorder=7,
+        )
+        finish_figure(
+            fig, ax, cf, list(range(320, 361, 5)),
+            [str(x) for x in range(320, 361, 5)], "\u03b8se (K)",
+            spec["title"], valid, run_dt, lead, out_path,
+        )
+
+    elif kind == "rh700":
+        rh = grid["interpolate"](
+            [safe_values(p["hourly"]["relative_humidity_700hPa"], idx) for p in points])
+        cf = ax.contourf(
+            LON, LAT, rh, levels=RH_LEVELS, cmap="YlGnBu",
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cs = ax.contour(
+            LON, LAT, rh, levels=[50, 70, 80, 90, 95],
+            colors="#234b55", linewidths=0.45,
+            transform=ccrs.PlateCarree(), zorder=6,
+        )
+        ax.clabel(cs, inline=True, fontsize=6, fmt="%d", colors="#173942")
+        finish_figure(
+            fig, ax, cf, RH_LEVELS, [str(x) for x in RH_LEVELS],
+            "relative humidity (%)", spec["title"], valid, run_dt, lead, out_path,
+        )
+
+    elif kind == "omega500":
+        omega = grid["interpolate"](
+            [safe_values(p["hourly"]["vertical_velocity_500hPa"], idx) for p in points])
+        cf = ax.contourf(
+            LON, LAT, omega, levels=OMEGA_LEVELS, colors=OMEGA_COLORS,
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cf.cmap.set_over("#ffffff")
+        cf.cmap.set_under("#a50026")
+        cs = ax.contour(
+            LON, LAT, omega, levels=OMEGA_LEVELS[1:-1], colors="#4a4a4a",
+            linewidths=0.4, transform=ccrs.PlateCarree(), zorder=6,
+        )
+        ax.clabel(cs, inline=True, fontsize=5.5, fmt="%.1f")
+        u, v = wind_uv(points, "wind_speed_500hPa", "wind_direction_500hPa", idx)
+        u = grid["interpolate"](u)
+        v = grid["interpolate"](v)
+        ax.barbs(
+            LON[barb_slice], LAT[barb_slice], u[barb_slice], v[barb_slice],
+            transform=ccrs.PlateCarree(), color="#555555",
+            length=5.4, linewidth=0.35,
+            barb_increments={"half": 5, "full": 10, "flag": 50}, zorder=7,
+        )
+        finish_figure(
+            fig, ax, cf, OMEGA_LEVELS, ["%.1f" % x for x in OMEGA_LEVELS],
+            "vertical velocity (Pa/s)", spec["title"], valid, run_dt, lead, out_path,
+        )
+
     elif kind == "h500":
         height = grid["interpolate"]([safe_values(p["hourly"]["geopotential_height_500hPa"], idx) for p in points])
         u, v = wind_uv(points, "wind_speed_500hPa", "wind_direction_500hPa", idx)
@@ -1670,7 +1779,11 @@ def main() -> None:
         return
 
     required_domains = {PRODUCTS[p].get("domain", DEFAULT_DOMAIN) for p in selected}
-    groups_by_domain = {"sc": VAR_GROUPS, "ea": EA_VAR_GROUPS}
+    # 新增产品专用变量单独成组，只有请求这些产品时才多拿，避免影响原有产品的取数。
+    extra_sc_group = []
+    if any(p in selected for p in ("rh700", "omega500")):
+        extra_sc_group = [["relative_humidity_700hPa", "vertical_velocity_500hPa"]]
+    groups_by_domain = {"sc": VAR_GROUPS + extra_sc_group, "ea": EA_VAR_GROUPS}
     data_by_domain: dict[str, dict] = {}
     grid_path: Path | None = None
 
