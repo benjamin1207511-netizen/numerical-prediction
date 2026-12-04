@@ -257,6 +257,7 @@ PRODUCTS = [
     },
     {
         "id": "ecmwf-pwat",
+        "group": "强对流指数",
         "source": "openmeteo",
         "name": "PWAT",
         "title": "ECMWF IFS · 华南 PWAT",
