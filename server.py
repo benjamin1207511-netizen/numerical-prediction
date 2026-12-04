@@ -428,6 +428,20 @@ PRODUCTS = [
         "forecast": True,
         "subdir": "omega500",
     },
+    {
+        "id": "ecmwf-wind200-ea",
+        "source": "openmeteo",
+        "name": "200hPa 流线与散度（东亚）",
+        "title": "ECMWF IFS · 东亚 200hPa 流线与散度",
+        "kind": "chart",
+        "interval": 360,
+        "coverage": "0–50°N · 80–140°E",
+        "level": "200hPa 流线 + 散度",
+        "page": ECMWF_PAGE,
+        "defaultWindow": 1440,
+        "forecast": True,
+        "subdir": "wind200-ea",
+    },
 ]
 PRODUCT_MAP = {p["id"]: p for p in PRODUCTS}
 DEFAULT_PRODUCT = "ecmwf-southchina"

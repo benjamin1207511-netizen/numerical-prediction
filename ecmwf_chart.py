@@ -123,6 +123,8 @@ EA_VAR_GROUPS = [
         "wind_direction_500hPa",
         "wind_speed_850hPa",
         "wind_direction_850hPa",
+        "wind_speed_200hPa",
+        "wind_direction_200hPa",
     ],
 ]
 
@@ -170,6 +172,13 @@ PRODUCTS = {
         "prefix": "ecmwf_wind200_",
         "title": "Wind Stream & Divergence at 200hPa",
         "kind": "wind200",
+    },
+    "wind200_ea": {
+        "subdir": "wind200-ea",
+        "prefix": "ecmwf_wind200_ea_",
+        "title": "East Asia · Wind Stream & Divergence at 200hPa",
+        "kind": "wind200",
+        "domain": "ea",
     },
     "shear": {
         "subdir": "shear",
@@ -1749,7 +1758,7 @@ def main() -> None:
     ap.add_argument("--out", default=str(OUT_DIR), help="输出目录")
     ap.add_argument(
         "--products",
-        default="combined,combined_ea,t2m,h500,h500_ea,theta_se850,vapor925,showalter,wind200,shear,tdiff,vort500,theta_diff,rain24,mslp,wind10,wind925,gust24,cape,kindex,pwat,rh2m,rh500,cloud",
+        default="combined,combined_ea,t2m,h500,h500_ea,theta_se850,vapor925,showalter,wind200,wind200_ea,shear,tdiff,vort500,theta_diff,rain24,mslp,wind10,wind925,gust24,cape,kindex,pwat,rh2m,rh500,cloud",
         help="要生成的产品，逗号分隔",
     )
     ap.add_argument(
