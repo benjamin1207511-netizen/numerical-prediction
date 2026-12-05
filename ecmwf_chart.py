@@ -1836,7 +1836,7 @@ def main() -> None:
     ap.add_argument("--out", default=str(OUT_DIR), help="输出目录")
     ap.add_argument(
         "--products",
-        default="combined,combined_ea,t2m,h500,h500_ea,theta_se850,vapor925,showalter,wind200,wind200_ea,shear,tdiff,vort500,theta_diff,rain24,mslp,wind10,wind925,gust24,cape,kindex,pwat,rh2m,rh500,cloud",
+        default=",".join(PRODUCTS),
         help="要生成的产品，逗号分隔",
     )
     ap.add_argument(
