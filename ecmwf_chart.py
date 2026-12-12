@@ -225,7 +225,7 @@ PRODUCTS = {
     "theta_diff": {
         "subdir": "theta-diff",
         "prefix": "ecmwf_theta_diff_",
-        "title": "θse Difference (850-500hPa)",
+        "title": "θse Difference (500-850hPa)",
         "kind": "theta_diff",
     },
     "theta_se925": {
@@ -1502,7 +1502,7 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
         r500 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_500hPa"], idx) for p in points])
         t850 = grid["interpolate"]([safe_values(p["hourly"]["temperature_850hPa"], idx) for p in points])
         r850 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_850hPa"], idx) for p in points])
-        diff = theta_e_rh(t850, r850, 850.0) - theta_e_rh(t500, r500, 500.0)
+        diff = theta_e_rh(t500, r500, 500.0) - theta_e_rh(t850, r850, 850.0)
         levels = [-24, -16, -8, 0, 8, 16, 24]
         cmap = matplotlib.colormaps["RdYlBu_r"]
         colors = [cmap(v) for v in np.linspace(0.05, 0.95, len(levels) - 1)]
@@ -1517,7 +1517,7 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
         ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
         finish_figure(
             fig, ax, cf, levels, [str(x) for x in levels],
-            "θse(850) - θse(500) (K)", spec["title"], valid, run_dt, lead, out_path,
+            "θse(500) - θse(850) (K)", spec["title"], valid, run_dt, lead, out_path,
         )
 
     elif kind == "theta_se925":
