@@ -538,6 +538,21 @@ PRODUCTS = [
         "forecast": True,
         "subdir": "sweat",
     },
+    {
+        "id": "ecmwf-sh925",
+        "group": "925hPa",
+        "source": "openmeteo",
+        "name": "925hPa 比湿",
+        "title": "ECMWF IFS · 华南 925hPa 比湿与风场",
+        "kind": "chart",
+        "interval": 360,
+        "coverage": "16–28°N · 105–121°E",
+        "level": "925hPa 比湿 + 风",
+        "page": ECMWF_PAGE,
+        "defaultWindow": 1440,
+        "forecast": True,
+        "subdir": "sh925",
+    },
 ]
 PRODUCT_MAP = {p["id"]: p for p in PRODUCTS}
 DEFAULT_PRODUCT = "ecmwf-southchina"

@@ -192,6 +192,12 @@ PRODUCTS = {
         "title": "Moisture Flux Divergence & Wind at 925hPa",
         "kind": "mflux_div925",
     },
+    "sh925": {
+        "subdir": "sh925",
+        "prefix": "ecmwf_sh925_",
+        "title": "Specific Humidity & Wind at 925hPa",
+        "kind": "sh925",
+    },
     "sweat": {
         "subdir": "sweat",
         "prefix": "ecmwf_sweat_",
@@ -390,6 +396,11 @@ CLOUD_OVER = "#3684FC"
 OMEGA_LEVELS = [-1.5, -1.3, -1.1, -0.9, -0.7, -0.5, -0.3, -0.1]
 # SWEAT 指数色阶（参考图的 250–400）
 SWEAT_LEVELS = [250, 275, 300, 325, 350, 375, 400]
+# 925hPa 比湿（g/kg）+ 风
+SH925_LEVELS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18]
+SH925_COLORS = ["#f7fbff", "#e3f0fa", "#c6dbef", "#9ecae1", "#6baed6",
+                "#3182bd", "#41ab5d", "#a1d99b", "#d9f0a3", "#ffffb2",
+                "#fd8d3c"]
 SWEAT_COLORS = ["#ffff33", "#ffd24d", "#ff9933", "#e31a1c", "#c51b8a", "#9ecae1"]
 # 700hPa 水汽通量散度（10^-5 g/(kg s)）：负值为辐合（增湿），正值为辐散（变干）。
 MFD_LEVELS = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
@@ -432,6 +443,10 @@ _OVERVIEW_CBARS = {
     "mflux_div925": dict(levels=MFD_LEVELS, colors=MFD_COLORS,
                          ticks=MFD_LEVELS, labels=[str(x) for x in MFD_LEVELS],
                          title="moisture flux divergence", extend="both"),
+    "sh925": dict(levels=SH925_LEVELS, colors=SH925_COLORS,
+                  ticks=SH925_LEVELS, labels=[str(x) for x in SH925_LEVELS],
+                  title="specific humidity (g/kg)", extend="both",
+                  over="#b30000", under="#ffffff"),
     "sweat": dict(levels=SWEAT_LEVELS, colors=SWEAT_COLORS,
                   ticks=SWEAT_LEVELS, labels=[str(x) for x in SWEAT_LEVELS],
                   title="SWEAT index", extend="both"),
@@ -624,10 +639,16 @@ def latest_run() -> str:
     """
     now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
     block = now.replace(hour=(now.hour // 12) * 12)
+    # ECMWF 00Z/12Z 场次发布后还需要数小时才能被 Open-Meteo 完全接入；
+    # 太早取会让前几帧其实是上一个场次的数据（图上是新起报、数据偏旧）。
+    ready_delay = timedelta(hours=5)
     fallback = ""
     for offset in range(0, 96, 12):
         candidate = block - timedelta(hours=offset)
         run = candidate.strftime("%Y-%m-%dT%H:00")
+        if now - candidate < ready_delay:
+            log("起报场 %s 刚发布，暂不使用" % run)
+            continue
         log("检查起报场 %s（仅 00Z/12Z）" % run)
         state = probe_run_state(run)
         if state == "full":
@@ -1334,6 +1355,35 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             fig, ax, cf, MFD_LEVELS, [str(x) for x in MFD_LEVELS],
             "moisture flux divergence (10\u207b\u2075 g\u00b7kg\u207b\u00b9\u00b7s\u207b\u00b9)",
             spec["title"], valid, run_dt, lead, out_path,
+        )
+
+    elif kind == "sh925":
+        t925 = grid["interpolate"]([safe_values(p["hourly"]["temperature_925hPa"], idx) for p in points])
+        r925 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_925hPa"], idx) for p in points])
+        q = specific_humidity(t925, r925, 925.0)
+        u, v = wind_uv(points, "wind_speed_925hPa", "wind_direction_925hPa", idx)
+        u = grid["interpolate"](u)
+        v = grid["interpolate"](v)
+        cf = ax.contourf(
+            LON, LAT, q, levels=SH925_LEVELS, colors=SH925_COLORS,
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cf.cmap.set_over("#b30000")
+        cf.cmap.set_under("#ffffff")
+        cs = ax.contour(
+            LON, LAT, q, levels=SH925_LEVELS[1:-1], colors="#4a4a4a",
+            linewidths=0.35, transform=ccrs.PlateCarree(), zorder=6,
+        )
+        ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
+        ax.barbs(
+            LON[barb_slice], LAT[barb_slice], u[barb_slice], v[barb_slice],
+            transform=ccrs.PlateCarree(), color="#2b4bd8",
+            length=5.8, linewidth=0.38,
+            barb_increments={"half": 5, "full": 10, "flag": 50}, zorder=7,
+        )
+        finish_figure(
+            fig, ax, cf, SH925_LEVELS, [str(x) for x in SH925_LEVELS],
+            "specific humidity (g/kg)", spec["title"], valid, run_dt, lead, out_path,
         )
 
     elif kind == "sweat":
