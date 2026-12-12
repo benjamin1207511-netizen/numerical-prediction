@@ -578,7 +578,7 @@ def public_frame(frame: dict) -> dict:
 
 
 def make_frame(valid_utc: datetime) -> dict:
-    dt = valid_utc.astimezone(timezone.utc)
+    dt = valid_utc.astimezone(TZ_CN)
     return {
         "s": valid_utc.strftime("%Y%m%d%H"),
         "ts": int(dt.timestamp()),

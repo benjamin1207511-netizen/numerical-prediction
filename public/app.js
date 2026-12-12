@@ -189,8 +189,8 @@
   function localText(frame) {
     if (frame && frame.ts) {
       const d = new Date(Number(frame.ts) * 1000);
-      return d.getUTCFullYear() + "/" + pad(d.getUTCMonth() + 1) + "/" + pad(d.getUTCDate()) +
-        " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes());
+      return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) +
+        " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
     }
     if (frame && frame.full) return String(frame.full);
     return "—";
@@ -318,7 +318,7 @@
     els.axisEnd.textContent = state.frames.length ? shortLocal(state.frames[state.frames.length - 1]) : "—";
     if (els.timeSelect && total) els.timeSelect.value = String(state.idx);
     els.requestInfo.textContent = frame
-      ? localText(frame) + " UTC · 起报 " + state.run + " · +" + leadHours(frame) + "h"
+      ? localText(frame) + " 北京时间 · 起报 " + state.run + " · +" + leadHours(frame) + "h"
       : "—";
     updateTransport();
   }
