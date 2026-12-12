@@ -61,7 +61,7 @@ python -m pip install numpy scipy matplotlib cartopy
 | `ecmwf-shear` | 500–925hPa 风切变 |
 | `ecmwf-tdiff` | 850–500hPa 温差 |
 | `ecmwf-vort500` | 500hPa 涡度 + 风 |
-| `ecmwf-theta-diff` | θse(500−850hPa) |
+| `ecmwf-theta-diff` | θse(850−500hPa) |
 
 ### 图像样式约定
 
