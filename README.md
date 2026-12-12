@@ -1,6 +1,6 @@
 # BAMC ECMWF 华南预报
 
-以 ECMWF IFS 预报图为主的轻量网站：32 类产品，每天 **00Z / 12Z** 两个起报场，从 +24h 到 +240h 每 6 小时一帧，共 37 帧。
+以 ECMWF IFS 预报图为主的轻量网站：33 类产品，每天 **00Z / 12Z** 两个起报场，从 +24h 到 +240h 每 6 小时一帧，共 37 帧。
 
 - **数据源：只使用 Open-Meteo**（`api.open-meteo.com` / `single-runs-api.open-meteo.com`，ECMWF IFS 0.25°）；不再连接 ECMWF Open Data
 - 华南区域：**16–28°N、105–121°E**（0.5° 输入、0.25° 绘图）
@@ -48,6 +48,7 @@ python -m pip install numpy scipy matplotlib cartopy
 | `ecmwf-cape` | CAPE |
 | `ecmwf-kindex` | K 指数 |
 | `ecmwf-pwat` | PWAT |
+| `ecmwf-sweat` | SWEAT 强对流指数 |
 | `ecmwf-rh2m` | 2m 相对湿度 |
 | `ecmwf-rh500` | 500hPa 相对湿度 |
 | `ecmwf-cloud` | 总云量（成） |
@@ -204,7 +205,7 @@ ecmwf-south-china/
 ├─ run_auto_update_once.bat      # 计划任务调用的单次更新
 ├─ README.md
 ├─ public/               # 前端（index.html / style.css / app.js / robots.txt）
-└─ ecmwf/                # 32 类产品，每类 37 张 PNG + manifest.json
+└─ ecmwf/                # 33 类产品，每类 37 张 PNG + manifest.json
    ├─ combined/  combined-ea/  h500/  h500-ea/ …
    └─ cloud/
 ```

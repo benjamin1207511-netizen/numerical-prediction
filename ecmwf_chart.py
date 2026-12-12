@@ -192,6 +192,12 @@ PRODUCTS = {
         "title": "Moisture Flux Divergence & Wind at 925hPa",
         "kind": "mflux_div925",
     },
+    "sweat": {
+        "subdir": "sweat",
+        "prefix": "ecmwf_sweat_",
+        "title": "SWEAT Index",
+        "kind": "sweat",
+    },
     "shear": {
         "subdir": "shear",
         "prefix": "ecmwf_shear_",
@@ -213,7 +219,7 @@ PRODUCTS = {
     "theta_diff": {
         "subdir": "theta-diff",
         "prefix": "ecmwf_theta_diff_",
-        "title": "θse Difference (500-850hPa)",
+        "title": "θse Difference (850-500hPa)",
         "kind": "theta_diff",
     },
     "theta_se925": {
@@ -382,6 +388,9 @@ CLOUD_OVER = "#3684FC"
 
 # 500hPa 垂直速度（Pa/s，负值为上升）：本区域量级多在 -0.3~0，色阶按此设置。
 OMEGA_LEVELS = [-1.5, -1.3, -1.1, -0.9, -0.7, -0.5, -0.3, -0.1]
+# SWEAT 指数色阶（参考图的 250–400）
+SWEAT_LEVELS = [250, 275, 300, 325, 350, 375, 400]
+SWEAT_COLORS = ["#ffff33", "#ffd24d", "#ff9933", "#e31a1c", "#c51b8a", "#9ecae1"]
 # 700hPa 水汽通量散度（10^-5 g/(kg s)）：负值为辐合（增湿），正值为辐散（变干）。
 MFD_LEVELS = [-60, -45, -30, -15, 0, 15, 30, 45, 60]
 MFD_COLORS = ["#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f7",
@@ -423,6 +432,9 @@ _OVERVIEW_CBARS = {
     "mflux_div925": dict(levels=MFD_LEVELS, colors=MFD_COLORS,
                          ticks=MFD_LEVELS, labels=[str(x) for x in MFD_LEVELS],
                          title="moisture flux divergence", extend="both"),
+    "sweat": dict(levels=SWEAT_LEVELS, colors=SWEAT_COLORS,
+                  ticks=SWEAT_LEVELS, labels=[str(x) for x in SWEAT_LEVELS],
+                  title="SWEAT index", extend="both"),
     "shear": dict(levels=[5, 10, 15, 20, 25, 30, 40, 50, 60, 75],
                   colors=["#d9f0a3", "#addd8e", "#ffeda0", "#fed976", "#fd8d3c",
                           "#e31a1c", "#c51b8a", "#f768a1", "#fbb4b9"],
@@ -441,7 +453,7 @@ _OVERVIEW_CBARS = {
     "theta_diff": dict(levels=[-24, -16, -8, 0, 8, 16, 24], cmap="RdYlBu_r",
                        ticks=[-24, -16, -8, 0, 8, 16, 24],
                        labels=[str(x) for x in [-24, -16, -8, 0, 8, 16, 24]],
-                       title="\u03b8se(500) - \u03b8se(850) (K)", extend="both"),
+                       title="\u03b8se(850) - \u03b8se(500) (K)", extend="both"),
     "theta_se925": dict(levels=list(range(320, 361, 2)), cmap="RdYlBu_r",
                         ticks=list(range(320, 361, 5)),
                         labels=[str(x) for x in range(320, 361, 5)],
@@ -1324,6 +1336,43 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
             spec["title"], valid, run_dt, lead, out_path,
         )
 
+    elif kind == "sweat":
+        t850 = grid["interpolate"]([safe_values(p["hourly"]["temperature_850hPa"], idx) for p in points])
+        td850 = grid["interpolate"]([safe_values(p["hourly"]["dew_point_850hPa"], idx) for p in points])
+        t500 = grid["interpolate"]([safe_values(p["hourly"]["temperature_500hPa"], idx) for p in points])
+        u850, v850 = wind_uv(points, "wind_speed_850hPa", "wind_direction_850hPa", idx)
+        u850 = grid["interpolate"](u850)
+        v850 = grid["interpolate"](v850)
+        u500, v500 = wind_uv(points, "wind_speed_500hPa", "wind_direction_500hPa", idx)
+        u500 = grid["interpolate"](u500)
+        v500 = grid["interpolate"](v500)
+        spd850 = np.hypot(u850, v850)
+        dir850 = (270.0 - np.degrees(np.arctan2(v850, u850))) % 360.0
+        spd500 = np.hypot(u500, v500)
+        dir500 = (270.0 - np.degrees(np.arctan2(v500, u500))) % 360.0
+        tt = t850 + td850 - 2.0 * t500
+        term1 = np.where(td850 > 0, 12.0 * td850, 0.0)
+        term2 = np.where(tt > 49, 20.0 * (tt - 49.0), 0.0)
+        shear_ok = ((dir850 >= 130) & (dir850 <= 250) & (dir500 >= 210)
+                    & (dir500 <= 310) & ((dir500 - dir850) > 0))
+        s_term = np.where(shear_ok, np.sin(np.deg2rad(dir500 - dir850)), 0.0)
+        sweat = (term1 + term2 + 2.0 * spd850 + spd500 + 125.0 * (s_term + 0.2))
+        cf = ax.contourf(
+            LON, LAT, sweat, levels=SWEAT_LEVELS, colors=SWEAT_COLORS,
+            extend="both", transform=ccrs.PlateCarree(), zorder=2, antialiased=True,
+        )
+        cf.cmap.set_over("#08306b")
+        cf.cmap.set_under("#ffffff")
+        cs = ax.contour(
+            LON, LAT, sweat, levels=SWEAT_LEVELS[1:-1], colors="#4a4a4a",
+            linewidths=0.4, transform=ccrs.PlateCarree(), zorder=6,
+        )
+        ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
+        finish_figure(
+            fig, ax, cf, SWEAT_LEVELS, [str(x) for x in SWEAT_LEVELS],
+            "SWEAT index", spec["title"], valid, run_dt, lead, out_path,
+        )
+
     elif kind == "shear":
         u500, v500 = wind_uv(points, "wind_speed_500hPa", "wind_direction_500hPa", idx)
         u925, v925 = wind_uv(points, "wind_speed_925hPa", "wind_direction_925hPa", idx)
@@ -1403,7 +1452,7 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
         r500 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_500hPa"], idx) for p in points])
         t850 = grid["interpolate"]([safe_values(p["hourly"]["temperature_850hPa"], idx) for p in points])
         r850 = grid["interpolate"]([safe_values(p["hourly"]["relative_humidity_850hPa"], idx) for p in points])
-        diff = theta_e_rh(t500, r500, 500.0) - theta_e_rh(t850, r850, 850.0)
+        diff = theta_e_rh(t850, r850, 850.0) - theta_e_rh(t500, r500, 500.0)
         levels = [-24, -16, -8, 0, 8, 16, 24]
         cmap = matplotlib.colormaps["RdYlBu_r"]
         colors = [cmap(v) for v in np.linspace(0.05, 0.95, len(levels) - 1)]
@@ -1418,7 +1467,7 @@ def render_product(data: dict, run_dt: datetime, lead: int, spec: dict, out_path
         ax.clabel(cs, inline=True, fontsize=5.5, fmt="%d")
         finish_figure(
             fig, ax, cf, levels, [str(x) for x in levels],
-            "θse(500) - θse(850) (K)", spec["title"], valid, run_dt, lead, out_path,
+            "θse(850) - θse(500) (K)", spec["title"], valid, run_dt, lead, out_path,
         )
 
     elif kind == "theta_se925":

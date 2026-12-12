@@ -523,6 +523,21 @@ PRODUCTS = [
         "forecast": True,
         "subdir": "rh850",
     },
+    {
+        "id": "ecmwf-sweat",
+        "group": "强对流指数",
+        "source": "openmeteo",
+        "name": "SWEAT 指数",
+        "title": "ECMWF IFS · 华南 SWEAT 指数",
+        "kind": "chart",
+        "interval": 360,
+        "coverage": "16–28°N · 105–121°E",
+        "level": "SWEAT 强对流威胁指数",
+        "page": ECMWF_PAGE,
+        "defaultWindow": 1440,
+        "forecast": True,
+        "subdir": "sweat",
+    },
 ]
 PRODUCT_MAP = {p["id"]: p for p in PRODUCTS}
 DEFAULT_PRODUCT = "ecmwf-southchina"
@@ -548,7 +563,7 @@ def public_frame(frame: dict) -> dict:
 
 
 def make_frame(valid_utc: datetime) -> dict:
-    dt = valid_utc.astimezone(TZ_CN)
+    dt = valid_utc.astimezone(timezone.utc)
     return {
         "s": valid_utc.strftime("%Y%m%d%H"),
         "ts": int(dt.timestamp()),
